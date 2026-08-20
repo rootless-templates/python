@@ -1,13 +1,35 @@
 _subdirectory: template
+_jinja_extensions:
+    - copier_templates_extensions.TemplateExtensionLoader
+    - extensions.py:PackageNameFilter
+    - extensions.py:GitContext
+_exclude:
+    - extensions.py
 
 project_name:
     type: str
     help: Project name?
-    validator: >-
-      {% if not (project_name | regex_search('^[a-z0-9_]+(-[a-z0-9]+)*$')) %}
-      Project name must contain only lowercase letters, numbers, and hyphens
-      (e.g. "my-project"), with no spaces or other special characters.
-      {% endif %}
+    default: "{{ dst_folder_name }}"
+
+package_name:
+    type: str
+    help: Python package name (valid PEP 508 identifier)?
+    default: "{{ project_name | to_package_name }}"
+
+description:
+    type: str
+    help: Project description?
+
+author_name:
+    type: str
+    help: Author name?
+    default: "{{ git_user_name }}"
+
+
+author_email:
+    type: str
+    help: Author email?
+    default: "{{ git_user_email }}"
 
 _tasks:
     # Initialize git repository and make initial commit

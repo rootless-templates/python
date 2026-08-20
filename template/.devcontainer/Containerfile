@@ -1,4 +1,4 @@
-FROM debian:trixie-slim
+FROM docker.io/python:3.11.15-slim-trixie
 
 # Install development tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -20,14 +20,17 @@ ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
 # Use --global to make package available to all users
+RUN pipx install --global pdm
 RUN pipx install --global rust-just
 RUN pipx install --global copier && pipx inject --global copier copier-template-extensions
 RUN pipx install --global git-cliff
-RUN pipx install --global pre-commit
 
 # Create user
 RUN groupadd --gid 1000 worker \
     && useradd --create-home --uid 1000 --gid 1000 --shell /bin/bash worker
+
+# Setup virtual env
+RUN python -m venv /venv && chown -R worker:worker /venv
 
 USER worker
 
@@ -37,3 +40,6 @@ USER worker
 # silently expand to "/.local/bin".
 RUN mkdir --parents /home/worker/.local/bin
 ENV PATH="/home/worker/.local/bin:${PATH}"
+
+# Source the virtual env
+RUN echo "source /venv/bin/activate" >> ~/.bashrc

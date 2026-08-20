@@ -1,13 +1,15 @@
-# General template
+# Python template
 
-A simple and extensible project template for development, based on [dev containers](https://containers.dev/). Development happens entirely inside a container, keeping the environment reproducible and preventing tooling from leaking into the host system.
+A simple and extensible project template for **python development**, based on [dev containers](https://containers.dev/). Development happens entirely inside a container, keeping the environment reproducible and preventing tooling from leaking into the host system.
 
 ## Features
-- **Containerized**: all development happens inside a container with a rootless user. Its Containerfile is available and editable to quickly add tools or libraries.
+- **Containerized**: all development happens inside a container with a rootless user. Its Containerfile is available and editable to quickly add tools or libraries. All Python packages are installed inside the dev container and do not leak into the host file system.
 - **Compatible**: works with Docker or Podman, on Linux (SE Linux compatible), MacOS or Windows. Works with any devcontainer compatible tool (VS Code, [`cli`](https://github.com/devcontainers/cli), [devpod](https://devpod.sh/)).
 - **Template updates**: generated projects can be updated to track new releases of this template.
 - **Secrets convention**: build-time and run-time secrets live in git-untracked files, kept separate from their committed templates.
 - **Personal setup**: an optional, git-untracked, per-user script to configure a personal development environment on top of the shared container.
+- **Code quality tools** — linter (`ruff`), formatter (`black`, `isort`), type checker (`mypy`), and Git hooks (`pre-commit`).
+- **PEP-compliant** — follows PEP 8 (style), PEP 621 (`pyproject.toml`), PEP 735 (dependency groups), PEP 751 (`pylock.toml`), and more.
 - **Conventional commits & semantic versioning**: commits follow [Conventional Commits](https://www.conventionalcommits.org/), releases follow [SemVer](https://semver.org/), and git-cliff drafts the changelog.
 - **Just recipes**: day to day tasks (create a release, update the template, etc) are organized as [`just`](https://just.systems/) recipe modules.
 - **Pre-commit checks**: common issues (trailing whitespace, merge conflicts, private keys, large files, etc) are caught before they are committed.
@@ -17,7 +19,11 @@ A simple and extensible project template for development, based on [dev containe
 ### Copier variables
 | Variable | Description | Default |
 |---|---|---|
-| `project_name` | Project name without special chars | None |
+| `project_name` | Human-readable project display name | Copier's `destination_path` |
+| `package_name` | Python package identifier (auto-sanitized) | `project_name` lowercased, non-alphanumeric → `_` |
+| `description` | Short project description | — |
+| `author_name` | Author full name | `git config user.name` |
+| `author_email` | Author e-mail address | `git config user.email` |
 
 1. Install `copier` and `git`.
 
@@ -31,10 +37,18 @@ pipx inject copier copier-template-extensions
 2. Create a project from the template. Run:
 
 ```bash
-copier copy --trust git+https://github.com/rootless-templates/general <PROJECT_NAME>
+copier copy --trust git+https://github.com/rootless-templates/python <PROJECT_NAME>
 ```
 
 Optionally, add `--vcs-ref=HEAD` to the `copier copy` command to use the latest commit from the repo, instead of the latest release (default).
+
+Copier runs three post-copy Git tasks: `git init`, `git add .`, and an initial commit.
+
+To adapt an existing project to the template, run:
+
+```bash
+copier copy --trust --skip-tasks git+https://github.com/rootless-templates/python  .
+```
 
 3. Launch the dev container
 
@@ -46,6 +60,26 @@ VS Code handles most container related tasks: building, mounting essential confi
 ### Per user setup
 Some users have their own favorite configurations and tools. For this, the initial container setup executes the `.devcontainer/setup.sh` script if it exists. This script is not versioned so that each user may edit it freely.
 
+### Package manager — PDM
+Generated projects use [PDM](https://pdm-project.org/) to manage dependencies and the
+virtual environment. The venv is created at `/venv` inside the container.
+
+```bash
+pdm add <package>          # add a runtime dependency
+pdm add -dG dev <package>  # add a dev dependency
+pdm sync --group :all      # install / sync all groups
+```
+
+### Code quality
+
+| Tool | Purpose |
+|---|---|
+| [Ruff](https://docs.astral.sh/ruff/) | Linting |
+| [Black](https://black.readthedocs.io/en/stable/) | Formatter |
+| [Mypy](https://mypy.readthedocs.io/) | Static type checking (`install-types` enabled) |
+| [pre-commit](https://pre-commit.com/) | Git hooks that run Ruff and common checks on commit |
+
+All three are installed as dev dependencies and configured in `pyproject.toml`.
 ## Development
 Development of the template itself.
 
@@ -58,6 +92,7 @@ New releases are drafted using `git-cliff` via `just release::` recipes.
 
 ```
 ├── copier.yaml           # Template config
+├── extensions.py         # Jinja ContextHook — injects git_user_name / git_user_email
 ├── cliff.toml            # git-cliff config for CHANGELOG generation
 ├── justfile              # List of recipes
 ├── README.md             # This file
@@ -72,5 +107,7 @@ New releases are drafted using `git-cliff` via `just release::` recipes.
 │   │   ├── devcontainers.just
 │   │   ├── release.just.jinja
 │   │   └── template.just
+│   ├── src/{{package_name}}/  # Generated package (src layout)
+│   ├─ pyproject.toml.jinja   # Project metadata template
 │   └── ...
 ```

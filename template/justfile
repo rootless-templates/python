@@ -8,6 +8,10 @@ default:
 
 # Setup the development environment
 setup:
+    # Install requirements in all groups
+    [ -f pylock.toml ] && pdm sync --group :all || pdm install --group :all
+    # Run mypy and install missing types
+    mypy src/ --install-types --non-interactive 2>/dev/null || true
     # Setup pre-commit hooks
     pre-commit install
     pre-commit run --all-files || true

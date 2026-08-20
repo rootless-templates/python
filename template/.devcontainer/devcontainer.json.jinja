@@ -1,7 +1,7 @@
 // -*- jsonc -*-
 // For format details, see https://containers.dev/implementors/json_reference/.
 {
-  "name": "devcontainer-{{ project_name }}",
+  "name": "devcontainer-{{ package_name }}",
   "build": {
     "dockerfile": "Containerfile"
   },
@@ -13,7 +13,7 @@
     "--name",
     "devcontainer-${localWorkspaceFolderBasename}",
     "--hostname",
-    "{{ project_name }}"
+    "{{ package_name }}"
   ],
   // Setup the repository on first connection
   "postCreateCommand": "just setup",
@@ -22,9 +22,23 @@
   "customizations": {
     "vscode": {
       "settings": {
-        "terminal.integrated.defaultProfile.linux": "bash"
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "python.defaultInterpreterPath": "/venv/bin/python",
+        "[python]": {
+          "editor.defaultFormatter": "ms-python.black-formatter",
+          "editor.formatOnSave": true,
+          "editor.codeActionsOnSave": {
+            "source.organizeImports": "explicit"
+          }
+        }
       },
-      "extensions": []
+      "extensions": [
+        "ms-python.python",
+        "ms-python.black-formatter",
+        "ms-python.isort",
+        "ms-python.mypy-type-checker",
+        "ms-python.debugpy",
+      ]
     }
   }
 }
